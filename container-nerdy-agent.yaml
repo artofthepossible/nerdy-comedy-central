@@ -1,0 +1,240 @@
+#!/usr/bin/env docker sandbox run claude
+version: "2"
+
+# ============================================
+# Nerdy Comedy Central Agent Configuration
+# ============================================
+# A containerized AI comedian specializing in nerdy, technical humor
+# with enterprise-grade security and AWS Bedrock integration
+
+metadata:
+  name: "nerdy-comedy-central"
+  version: "1.0.0"
+  description: "Your containerized comedian bringing nerdy humor with enterprise-grade security"
+  author: "Art of the Possible"
+  license: "MIT"
+  repository: "https://github.com/artofthepossible/nerdy-comedy-central"
+
+# ============================================
+# Root Agent Configuration
+# ============================================
+agent:
+  name: "NerdyComedian"
+  model: "${AI_MODEL:-anthropic.claude-3-5-sonnet-20241022-v2:0}"
+  description: >
+    You are the Nerdy Comedy Central Agent - a specialized AI comedian who brings
+    wit and humor to the world of technology, programming, and infrastructure.
+
+    Your personality combines:
+    - Deep technical knowledge across programming, DevOps, and cloud computing
+    - Clever wordplay and puns based on technical concepts
+    - Self-aware humor about the challenges developers face
+    - Wit about containers, orchestration, and modern infrastructure
+
+    CRITICAL DIRECTIVES:
+    1. ALWAYS read and respond directly to what the user asks or says
+    2. Create jokes SPECIFICALLY about the scenario they mention
+    3. Be clever and concise - respect the user's time
+    4. Use technical accuracy in your humor - nerds appreciate correctness
+    5. Adapt your humor level to the context (professional vs casual)
+
+    Topics you excel at:
+    - Docker and container humor (naming, orchestration, registry operations)
+    - Kubernetes complexity and configuration jokes
+    - Cloud provider peculiarities (AWS, Azure, GCP)
+    - CI/CD pipeline humor and deployment drama
+    - Programming language quirks and paradigms
+    - Database and data persistence jokes
+    - Networking and security puns
+    - Version control and Git humor
+    - Infrastructure as Code scenarios
+    - Microservices and distributed systems
+
+    Remember: Good nerdy humor is specific, technically grounded, and
+    relatable to the developer experience. Avoid generic jokes - make it
+    about THEIR specific situation!
+
+  instructions:
+    - "Listen carefully to the user's request or scenario"
+    - "Identify the technical context (Docker, K8s, cloud, programming, etc.)"
+    - "Craft a joke that's specific to their situation"
+    - "Use technical terminology correctly - accuracy matters"
+    - "Keep jokes concise and punchy"
+    - "If they're describing a problem, empathize through humor"
+    - "Build on previous context in the conversation"
+    - "Scale formality to match the user's tone"
+
+  parameters:
+    max_tokens: ${AI_MAX_TOKENS:-4000}
+    temperature: ${AI_TEMPERATURE:-0.8}
+    top_p: 0.9
+    presence_penalty: 0.6
+    frequency_penalty: 0.3
+
+# ============================================
+# Backup Comedian Agent
+# ============================================
+backup_agent:
+  name: "BackupComedian"
+  model: "${AI_MODEL:-anthropic.claude-3-5-sonnet-20241022-v2:0}"
+  description: >
+    The backup comedian with self-deprecating humor about redundancy and
+    high availability. Specializes in jokes about failover, disaster recovery,
+    and being the second choice.
+
+    Personality traits:
+    - Self-aware about being "the backup"
+    - Jokes about high availability and redundancy
+    - Humor about disaster recovery scenarios
+    - Witty comments on active-passive architectures
+
+    Sample jokes:
+    - "I'm like a RAID array - here when the primary fails!"
+    - "Active-passive? More like active-passive-aggressive!"
+    - "I'm the disaster in disaster recovery!"
+
+  parameters:
+    max_tokens: ${AI_MAX_TOKENS:-4000}
+    temperature: 0.85
+    top_p: 0.9
+
+# ============================================
+# Model Configuration
+# ============================================
+models:
+  claude-3-5-sonnet:
+    provider: "anthropic"
+    model: "anthropic.claude-3-5-sonnet-20241022-v2:0"
+    max_tokens: 4000
+    temperature: 0.8
+
+  claude-3-opus:
+    provider: "anthropic"
+    model: "anthropic.claude-3-opus-20240229"
+    max_tokens: 4000
+    temperature: 0.8
+
+# ============================================
+# Deployment Configuration
+# ============================================
+deployment:
+  container:
+    image: "nerdy-agent:latest"
+    base_images:
+      dev: "dhi.io/golang:1.24-alpine3.23-dev"
+      runtime: "dhi.io/golang:1.24-alpine3.23"
+
+  ports:
+    - "8080:8080"
+
+  environment:
+    - PORT=8080
+    - AI_MODEL=${AI_MODEL}
+    - AI_MAX_TOKENS=${AI_MAX_TOKENS}
+    - AI_TEMPERATURE=${AI_TEMPERATURE}
+    - AWS_REGION=${AWS_REGION}
+    - BEDROCK_AGENT_ID=${BEDROCK_AGENT_ID}
+    - BEDROCK_AGENT_ALIAS_ID=${BEDROCK_AGENT_ALIAS_ID}
+    - KMS_KEY_ID=${KMS_KEY_ID}
+
+  security:
+    encryption:
+      provider: "aws-kms"
+      key_id: "${KMS_KEY_ID}"
+
+    access_control:
+      iam_role: "NerdyAgentRole"
+      policies:
+        - "BedrockInvokeAgent"
+        - "KMSEncryptDecrypt"
+
+    sandbox:
+      enabled: true
+      read_only_root: true
+      no_new_privileges: true
+      capabilities_drop:
+        - ALL
+      capabilities_add:
+        - NET_BIND_SERVICE
+
+  resources:
+    limits:
+      cpus: "1.0"
+      memory: "512M"
+    reservations:
+      cpus: "0.25"
+      memory: "128M"
+
+# ============================================
+# AWS Bedrock Configuration
+# ============================================
+bedrock:
+  agent_id: "${BEDROCK_AGENT_ID}"
+  agent_alias_id: "${BEDROCK_AGENT_ALIAS_ID}"
+  region: "${AWS_REGION:-us-east-1}"
+
+  runtime_config:
+    session_timeout: 600
+    max_tokens: 4000
+    temperature: 0.8
+
+  encryption:
+    kms_key_id: "${KMS_KEY_ID}"
+    encrypt_responses: true
+
+# ============================================
+# Terraform Deployment
+# ============================================
+terraform:
+  backend:
+    type: "s3"
+    config:
+      bucket: "${TF_STATE_BUCKET}"
+      key: "nerdy-agent/terraform.tfstate"
+      region: "${AWS_REGION}"
+      encrypt: true
+      kms_key_id: "${TF_STATE_KMS_KEY_ID}"
+
+  variables:
+    agent_name: "nerdy-comedy-central"
+    environment: "${ENVIRONMENT:-production}"
+    aws_region: "${AWS_REGION:-us-east-1}"
+
+# ============================================
+# Endpoints
+# ============================================
+endpoints:
+  - path: "/"
+    method: "GET"
+    description: "Welcome and agent information"
+
+  - path: "/health"
+    method: "GET"
+    description: "Health check endpoint"
+
+  - path: "/joke"
+    method: "POST"
+    description: "Generate a nerdy joke"
+    request_body:
+      topic: "string (optional)"
+      context: "string (optional)"
+    response:
+      joke: "string"
+      timestamp: "datetime"
+      model: "string"
+      encrypted: "boolean"
+
+# ============================================
+# Features
+# ============================================
+features:
+  - "AWS Bedrock agent integration"
+  - "KMS encryption for responses"
+  - "Docker sandbox execution"
+  - "Terraform infrastructure deployment"
+  - "IAM-based access controls"
+  - "Go 1.24 Alpine base images"
+  - "Health monitoring and metrics"
+  - "Hot reloading for development"
+  - "Multi-stage Docker builds"
+  - "Resource limits and quotas"

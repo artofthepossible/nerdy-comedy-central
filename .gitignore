@@ -1,0 +1,77 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+bin/
+dist/
+build/
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.txt
+coverage.html
+
+# Go workspace file
+go.work
+go.work.sum
+
+# Dependency directories
+vendor/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+*.local
+
+# IDE specific files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!terraform.tfvars.example
+.terraform.lock.hcl
+terraform.log
+
+# Docker
+docker-compose.override.yml
+
+# Logs
+*.log
+logs/
+tmp/
+temp/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Air (hot reload)
+tmp/
+
+# Build artifacts
+nerdy-agent
+main
+
+# Secrets and keys
+*.pem
+*.key
+*.crt
+secrets/
+credentials.json
+
+# Testing
+testdata/

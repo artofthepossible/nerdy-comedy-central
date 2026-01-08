@@ -1,0 +1,35 @@
+# Example Terraform variables
+# Copy this file to terraform.tfvars and update with your values
+
+# AWS Configuration
+aws_region  = "us-east-1"
+environment = "production"
+
+# Agent Configuration
+agent_name        = "nerdy-comedy-central"
+agent_alias_name  = "production"
+foundation_model  = "anthropic.claude-3-5-sonnet-20241022-v2:0"
+
+# Model Parameters
+max_tokens  = 4000
+temperature = 0.8
+
+# Logging
+log_retention_days = 30
+
+# Terraform State (optional - configure for remote state)
+# terraform_state_bucket     = "your-terraform-state-bucket"
+# terraform_state_kms_key_id = "arn:aws:kms:us-east-1:123456789012:key/your-key-id"
+# terraform_lock_table       = "terraform-state-lock"
+
+# Container Deployment (optional)
+enable_container_deployment = false
+# container_image             = "123456789012.dkr.ecr.us-east-1.amazonaws.com/nerdy-agent"
+# container_tag               = "latest"
+
+# Additional Tags
+tags = {
+  Team        = "DevOps"
+  CostCenter  = "Engineering"
+  Application = "NerdyComedyCentral"
+}

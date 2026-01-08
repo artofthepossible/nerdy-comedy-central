@@ -1,0 +1,95 @@
+# Docker Compose configuration for sandboxed execution
+# Provides additional security constraints and isolation
+
+version: '3.9'
+
+services:
+  nerdy-agent-sandbox:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: nerdy-agent-sandbox
+    image: nerdy-agent:sandbox
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - AI_MODEL=${AI_MODEL:-anthropic.claude-3-5-sonnet-20241022-v2:0}
+      - AI_MAX_TOKENS=${AI_MAX_TOKENS:-4000}
+      - AI_TEMPERATURE=${AI_TEMPERATURE:-0.8}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - BEDROCK_AGENT_ID=${BEDROCK_AGENT_ID}
+      - BEDROCK_AGENT_ALIAS_ID=${BEDROCK_AGENT_ALIAS_ID}
+      - KMS_KEY_ID=${KMS_KEY_ID}
+    env_file:
+      - .env
+    restart: unless-stopped
+    networks:
+      - sandbox-network
+
+    # Enhanced security settings for sandbox
+    security_opt:
+      - no-new-privileges:true
+      - seccomp:unconfined
+      - apparmor:docker-default
+
+    # Drop all capabilities
+    cap_drop:
+      - ALL
+
+    # Only allow necessary capabilities
+    cap_add:
+      - NET_BIND_SERVICE
+
+    # Read-only root filesystem
+    read_only: true
+
+    # Temporary filesystems for necessary write locations
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=64m
+      - /app/tmp:noexec,nosuid,nodev,size=32m
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+    # Health check
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+    # PID limits
+    pids_limit: 100
+
+    # Network isolation
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "service,environment"
+        tag: "{{.Name}}/{{.ID}}"
+
+networks:
+  sandbox-network:
+    driver: bridge
+    name: nerdy-sandbox-network
+    internal: false
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
